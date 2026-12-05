@@ -3,11 +3,19 @@ import sqlite3
 import csv
 import json
 import os
+import psycopg2
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask import session
 from functools import wraps
 
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "greenleaf.db")
+def get_db_connection():
+    database_url = os.environ.get("DATABASE_URL")
+
+    if not database_url:
+        raise RuntimeError("DATABASE_URL is not configured")
+
+    return psycopg2.connect(database_url)
 def initialize_database():
     connection = sqlite3.connect(DB_PATH)
     cursor = connection.cursor()
@@ -109,7 +117,11 @@ def initialize_database():
     connection.close()
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY")
+app.config["SECRET_KEY"] = "GreenLeaf_Udaya_2026_Secure_Key"
+app.config["SECRET_KEY"] = os.environ.get(
+    "SECRET_KEY",
+    "GreenLeaf_Local_Secret_Key_2026"
+)
 def create_users_table():
     connection = sqlite3.connect(DB_PATH)
     cursor = connection.cursor()
@@ -202,27 +214,6 @@ def login():
 def logout():
     session.clear()
     return redirect("/login")   
-@app.route("/setup_users")
-def setup_users():
-    connection = sqlite3.connect(DB_PATH)
-    cursor = connection.cursor()
-
-    users = [
-        ("admin", generate_password_hash("Admin@123"), "admin"),
-        ("cashier", generate_password_hash("Cashier@123"), "cashier")
-    ]
-
-    for username, password_hash, role in users:
-        cursor.execute("""
-            INSERT OR IGNORE INTO users
-            (username, password_hash, role)
-            VALUES (?, ?, ?)
-        """, (username, password_hash, role))
-
-    connection.commit()
-    connection.close()
-
-    return "Demo users created! You can now log in."    
 @app.route("/products")
 @role_required("admin")
 def products():
