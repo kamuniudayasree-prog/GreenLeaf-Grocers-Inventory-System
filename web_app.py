@@ -234,7 +234,7 @@ def products():
         query += " AND category = ?"
         params.append(category)
 
-    query += " ORDER BY name"
+    query += " ORDER BY products_id ASC"
 
     cursor.execute(query, params)
     all_products = cursor.fetchall()
